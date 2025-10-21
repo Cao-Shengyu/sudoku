@@ -1,0 +1,22 @@
+<!-- leaderboard.html -->
+
+<h1>排行榜</h1>
+
+<table>
+    <thead>
+        <tr>
+            <th>排名</th>
+            <th>用户名</th>
+            <th>分数</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for user in users %}
+        <tr>
+            <td>{{ forloop.counter }}</td>
+            <td>{{ user.username }}</td>
+            <td>{{ user.scores }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>

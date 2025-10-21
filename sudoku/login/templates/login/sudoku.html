@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数独生成器 - 试填功能版</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: #333;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            padding: 30px;
+            margin-top: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #fff;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #e0e0ff;
+            margin-bottom: 30px;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        button {
+            background: #4a6ee0;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        button:hover {
+            background: #3a5ecf;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .difficulty {
+            display: flex;
+            gap: 10px;
+        }
+
+        .difficulty-btn {
+            background: #6c757d;
+        }
+
+        .difficulty-btn.active {
+            background: #4a6ee0;
+        }
+
+        .game-controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .trial-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            justify-content: center;
+        }
+
+        .trial-btn {
+            background: #ff9800;
+        }
+
+        .trial-btn.active {
+            background: #f57c00;
+            box-shadow: 0 0 0 2px #ff9800;
+        }
+
+        .sudoku-container {
+            display: flex;
+            justify-content: center;
+            margin: 20px 0;
+        }
+
+        table {
+            border-collapse: collapse;
+            border: 3px solid #2c3e50;
+            background-color: white;
+        }
+
+        td {
+            width: 40px;
+            height: 40px;
+            border: 1px solid #bdc3c7;
+            text-align: center;
+            font-size: 20px;
+            font-weight: bold;
+            transition: background-color 0.2s;
+            cursor: pointer;
+            position: relative;
+        }
+
+        /* 每3列和每3行的粗边框 */
+        td:nth-child(3n) {
+            border-right: 3px solid #2c3e50;
+        }
+
+        tr:nth-child(3n) td {
+            border-bottom: 3px solid #2c3e50;
+        }
+
+        /* 用户输入的数字样式 */
+        .user-input {
+            color: #3498db;
+        }
+
+        /* 试填数字样式 */
+        .trial-input {
+            color: #ff9800;
+            font-style: italic;
+        }
+
+        /* 预填充的数字样式 */
+        .prefilled {
+            color: #2c3e50;
+            background-color: #f8f9fa;
+        }
+
+        /* 高亮当前选中的单元格 */
+        .selected {
+            background-color: #d6eaf8;
+            box-shadow: inset 0 0 0 2px #3498db;
+        }
+
+        /* 高亮相同数字 */
+        .highlight {
+            background-color: #e8f4fc;
+        }
+
+        /* 高亮冲突 */
+        .conflict {
+            background-color: #fadbd8;
+        }
+
+        /* 提示效果 */
+        .hint-cell {
+            animation: hint-pulse 1.5s ease;
+        }
+
+        @keyframes hint-pulse {
+            0% { background-color: #a3e4d7; }
+            50% { background-color: #76d7c4; }
+            100% { background-color: #e8f4fc; }
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #4a6ee0;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: #6c757d;
+        }
+
+        .instructions {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #e8f4fc;
+            border-radius: 10px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .completion-message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 5px 25px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            z-index: 100;
+            display: none;
+        }
+
+        .completion-message h2 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+        }
+
+        .completion-message p {
+            margin: 10px 0;
+            font-size: 16px;
+        }
+
+        .completion-message button {
+            margin-top: 15px;
+        }
+
+        @media (max-width: 600px) {
+            td {
+                width: 30px;
+                height: 30px;
+                font-size: 16px;
+            }
+
+            .controls {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .difficulty {
+                margin-top: 10px;
+            }
+
+            .game-controls {
+                margin-top: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>数独生成器 - 试填功能版</h1>
+    <p class="subtitle">点击生成按钮，开始你的数独挑战！</p>
+
+    <div class="container">
+        <div class="controls">
+            <button id="generateBtn">生成数独</button>
+            <div class="difficulty">
+                <button class="difficulty-btn active" data-difficulty="easy">简单</button>
+                <button class="difficulty-btn" data-difficulty="medium">中等</button>
+                <button class="difficulty-btn" data-difficulty="hard">困难</button>
+            </div>
+            <div class="game-controls">
+                <button id="hintBtn">使用提示</button>
+                <button id="solveBtn">显示答案</button>
+            </div>
+            <button id="backBtn">返回首页</button>
+        </div>
+
+        <div class="trial-controls">
+            <button id="trialModeBtn" class="trial-btn">试填模式: 关闭</button>
+            <button id="clearTrialBtn">清除试填数字</button>
+        </div>
+
+        <div class="sudoku-container">
+            <table id="sudoku-grid">
+                <!-- JavaScript将在这里生成数独网格 -->
+            </table>
+        </div>
+
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-value" id="timer">00:00</div>
+                <div class="stat-label">时间</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="mistakes">0</div>
+                <div class="stat-label">错误</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="hints">3</div>
+                <div class="stat-label">提示</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="score">0</div>
+                <div class="stat-label">得分</div>
+            </div>
+        </div>
+
+        <div class="instructions">
+            <p><strong>游戏规则：</strong> 在9×9的网格中填入数字1-9，使得每行、每列和每个3×3子网格中都包含1-9的所有数字，且不重复。</p>
+            <p><strong>操作说明：</strong> 点击单元格并输入数字，按Delete或Backspace删除数字。点击"使用提示"可以显示当前选中单元格的正确答案。</p>
+            <p><strong>试填功能：</strong> 开启试填模式后，输入的数字会以橙色显示，不会影响正式答案，方便测试不同可能性。</p>
+            <p><strong>计分规则：</strong> 简单难度满分1000分，中等难度满分1500分，困难难度满分2000分。每错误一次扣50分，每使用一次提示扣100分。</p>
+        </div>
+    </div>
+
+    <div class="completion-message" id="completionMessage">
+        <h2>恭喜！你完成了这个数独！</h2>
+        <p>时间: <span id="completionTime">00:00</span></p>
+        <p>错误: <span id="completionMistakes">0</span></p>
+        <p>提示使用: <span id="completionHints">0</span></p>
+        <p>得分: <span id="completionScore">0</span></p>
+        <button id="newGameBtn">开始新游戏</button>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 初始化变量
+            let sudokuGrid = [];
+            let trialGrid = Array(9).fill().map(() => Array(9).fill(0)); // 试填数字网格
+            let solutionGrid = [];
+            let currentDifficulty = 'easy';
+            let selectedCell = null;
+            let startTime = null;
+            let timerInterval = null;
+            let mistakes = 0;
+            let hints = 3;
+            let hintsUsed = 0;
+            let gameCompleted = false;
+            let trialMode = false; // 试填模式状态
+            let score = 0; // 得分
+
+            // 难度满分设置
+            const maxScores = {
+                'easy': 1000,
+                'medium': 1500,
+                'hard': 2000
+            };
+
+            // DOM元素
+            const sudokuGridElement = document.getElementById('sudoku-grid');
+            const generateBtn = document.getElementById('generateBtn');
+            const solveBtn = document.getElementById('solveBtn');
+            const hintBtn = document.getElementById('hintBtn');
+            const trialModeBtn = document.getElementById('trialModeBtn');
+            const clearTrialBtn = document.getElementById('clearTrialBtn');
+            const difficultyBtns = document.querySelectorAll('.difficulty-btn');
+            const timerElement = document.getElementById('timer');
+            const mistakesElement = document.getElementById('mistakes');
+            const hintsElement = document.getElementById('hints');
+            const scoreElement = document.getElementById('score');
+            const completionMessage = document.getElementById('completionMessage');
+            const completionTime = document.getElementById('completionTime');
+            const completionMistakes = document.getElementById('completionMistakes');
+            const completionHints = document.getElementById('completionHints');
+            const completionScore = document.getElementById('completionScore');
+            const newGameBtn = document.getElementById('newGameBtn');
+
+            // 初始化数独网格
+            function initializeGrid() {
+                sudokuGridElement.innerHTML = '';
+                for (let i = 0; i < 9; i++) {
+                    const row = document.createElement('tr');
+                    for (let j = 0; j < 9; j++) {
+                        const cell = document.createElement('td');
+                        cell.dataset.row = i;
+                        cell.dataset.col = j;
+                        cell.addEventListener('click', handleCellClick);
+                        row.appendChild(cell);
+                    }
+                    sudokuGridElement.appendChild(row);
+                }
+            }
+
+            // 生成数独
+            function generateSudoku() {
+                // 重置游戏状态
+                resetGame();
+
+                // 生成完整的数独解决方案
+                solutionGrid = generateCompleteSudoku();
+
+                // 根据难度级别创建游戏盘面
+                sudokuGrid = createPuzzle(solutionGrid, currentDifficulty);
+
+                // 重置试填网格
+                trialGrid = Array(9).fill().map(() => Array(9).fill(0));
+
+                // 更新UI
+                updateGridUI();
+
+                // 开始计时
+                startTimer();
+            }
+
+            // 生成完整的数独解决方案
+            function generateCompleteSudoku() {
+                const grid = Array(9).fill().map(() => Array(9).fill(0));
+                fillGrid(grid);
+                return grid;
+            }
+
+            // 使用回溯算法填充网格
+            function fillGrid(grid) {
+                for (let row = 0; row < 9; row++) {
+                    for (let col = 0; col < 9; col++) {
+                        if (grid[row][col] === 0) {
+                            const numbers = shuffleArray([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+                            for (let num of numbers) {
+                                if (isValidPlacement(grid, row, col, num)) {
+                                    grid[row][col] = num;
+                                    if (fillGrid(grid)) {
+                                        return true;
+                                    }
+                                    grid[row][col] = 0;
+                                }
+                            }
+                            return false;
+                        }
+                    }
+                }
+                return true;
+            }
+
+            // 检查数字放置是否有效
+            function isValidPlacement(grid, row, col, num) {
+                // 检查行
+                for (let x = 0; x < 9; x++) {
+                    if (grid[row][x] === num) return false;
+                }
+
+                // 检查列
+                for (let x = 0; x < 9; x++) {
+                    if (grid[x][col] === num) return false;
+                }
+
+                // 检查3x3子网格
+                const startRow = row - row % 3;
+                const startCol = col - col % 3;
+                for (let i = 0; i < 3; i++) {
+                    for (let j = 0; j < 3; j++) {
+                        if (grid[i + startRow][j + startCol] === num) return false;
+                    }
+                }
+
+                return true;
+            }
+
+            // 随机打乱数组
+            function shuffleArray(array) {
+                for (let i = array.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [array[i], array[j]] = [array[j], array[i]];
+                }
+                return array;
+            }
+
+            // 根据难度创建谜题
+            function createPuzzle(solution, difficulty) {
+                const grid = solution.map(row => [...row]);
+                let cellsToRemove;
+
+                switch(difficulty) {
+                    case 'easy':
+                        cellsToRemove = 30;
+                        break;
+                    case 'medium':
+                        cellsToRemove = 40;
+                        break;
+                    case 'hard':
+                        cellsToRemove = 50;
+                        break;
+                    default:
+                        cellsToRemove = 30;
+                }
+
+                // 随机移除单元格
+                let removed = 0;
+                while (removed < cellsToRemove) {
+                    const row = Math.floor(Math.random() * 9);
+                    const col = Math.floor(Math.random() * 9);
+
+                    if (grid[row][col] !== 0) {
+                        grid[row][col] = 0;
+                        removed++;
+                    }
+                }
+
+                return grid;
+            }
+
+            // 更新网格UI
+            function updateGridUI() {
+                for (let i = 0; i < 9; i++) {
+                    for (let j = 0; j < 9; j++) {
+                        const cell = document.querySelector(`td[data-row="${i}"][data-col="${j}"]`);
+
+                        // 如果有试填数字，显示试填数字
+                        if (trialGrid[i][j] !== 0) {
+                            cell.textContent = trialGrid[i][j];
+                            cell.className = 'trial-input';
+                        } else {
+                            // 否则显示正式数字
+                            cell.textContent = sudokuGrid[i][j] === 0 ? '' : sudokuGrid[i][j];
+                            cell.className = '';
+
+                            if (sudokuGrid[i][j] !== 0) {
+                                cell.classList.add('prefilled');
+                            } else if (sudokuGrid[i][j] === 0 && cell.textContent !== '') {
+                                cell.classList.add('user-input');
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 处理单元格点击
+            function handleCellClick(event) {
+                const cell = event.target;
+
+                // 如果游戏已完成，不允许选择单元格
+                if (gameCompleted) return;
+
+                // 移除之前选中的单元格的高亮
+                if (selectedCell) {
+                    selectedCell.classList.remove('selected');
+                }
+
+                // 高亮当前选中的单元格
+                cell.classList.add('selected');
+                selectedCell = cell;
+
+                // 高亮相同数字
+                highlightSameNumbers(cell.textContent);
+            }
+
+            // 高亮相同数字
+            function highlightSameNumbers(number) {
+                // 移除所有高亮
+                const allCells = document.querySelectorAll('td');
+                allCells.forEach(cell => {
+                    cell.classList.remove('highlight');
+                    cell.classList.remove('conflict');
+                });
+
+                if (!number) return;
+
+                // 高亮相同数字
+                allCells.forEach(cell => {
+                    if (cell.textContent === number) {
+                        cell.classList.add('highlight');
+                    }
+                });
+
+                // 检查冲突
+                if (selectedCell) {
+                    const row = parseInt(selectedCell.dataset.row);
+                    const col = parseInt(selectedCell.dataset.col);
+
+                    // 检查行冲突
+                    for (let c = 0; c < 9; c++) {
+                        if (c !== col && (sudokuGrid[row][c] == number || trialGrid[row][c] == number)) {
+                            document.querySelector(`td[data-row="${row}"][data-col="${c}"]`).classList.add('conflict');
+                        }
+                    }
+
+                    // 检查列冲突
+                    for (let r = 0; r < 9; r++) {
+                        if (r !== row && (sudokuGrid[r][col] == number || trialGrid[r][col] == number)) {
+                            document.querySelector(`td[data-row="${r}"][data-col="${col}"]`).classList.add('conflict');
+                        }
+                    }
+
+                    // 检查3x3子网格冲突
+                    const startRow = row - row % 3;
+                    const startCol = col - col % 3;
+                    for (let i = 0; i < 3; i++) {
+                        for (let j = 0; j < 3; j++) {
+                            const r = startRow + i;
+                            const c = startCol + j;
+                            if (r !== row && c !== col && (sudokuGrid[r][c] == number || trialGrid[r][c] == number)) {
+                                document.querySelector(`td[data-row="${r}"][data-col="${c}"]`).classList.add('conflict');
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 使用提示功能
+            function useHint() {
+                if (hints <= 0) {
+                    alert('没有可用的提示了！');
+                    return;
+                }
+
+                if (!selectedCell) {
+                    alert('请先选择一个单元格！');
+                    return;
+                }
+
+                const row = parseInt(selectedCell.dataset.row);
+                const col = parseInt(selectedCell.dataset.col);
+
+                // 如果单元格已经有数字或是预填充的，不提供提示
+                if (sudokuGrid[row][col] !== 0) {
+                    alert('这个单元格已经有数字了！');
+                    return;
+                }
+
+                // 显示正确答案
+                const correctNum = solutionGrid[row][col];
+                sudokuGrid[row][col] = correctNum;
+                selectedCell.textContent = correctNum;
+                selectedCell.classList.add('user-input');
+                selectedCell.classList.add('hint-cell');
+
+                // 移除提示动画类
+                setTimeout(() => {
+                    selectedCell.classList.remove('hint-cell');
+                }, 1500);
+
+                // 减少提示数量
+                hints--;
+                hintsUsed++;
+                hintsElement.textContent = hints;
+
+                // 更新得分（使用提示扣100分）
+                updateScore(-100);
+
+                // 禁用提示按钮如果没有提示了
+                if (hints <= 0) {
+                    hintBtn.disabled = true;
+                }
+
+                // 高亮相同数字
+                highlightSameNumbers(correctNum.toString());
+
+                // 检查游戏是否完成
+                checkGameCompletion();
+            }
+
+            // 键盘输入处理
+            document.addEventListener('keydown', function(event) {
+                if (!selectedCell || gameCompleted) return;
+
+                const row = parseInt(selectedCell.dataset.row);
+                const col = parseInt(selectedCell.dataset.col);
+
+                // 如果单元格是预填充的，不允许修改
+                if (sudokuGrid[row][col] !== 0) return;
+
+                // 处理数字输入
+                if (event.key >= '1' && event.key <= '9') {
+                    const num = parseInt(event.key);
+
+                    if (trialMode) {
+                        // 试填模式：直接填入试填网格
+                        trialGrid[row][col] = num;
+                        selectedCell.textContent = num;
+                        selectedCell.className = 'trial-input';
+                    } else {
+                        // 正常模式：检查有效性后填入正式网格
+                        if (isValidPlacement(sudokuGrid, row, col, num)) {
+                            sudokuGrid[row][col] = num;
+                            selectedCell.textContent = num;
+                            selectedCell.classList.add('user-input');
+                        } else {
+                            // 无效输入，增加错误计数
+                            mistakes++;
+                            mistakesElement.textContent = mistakes;
+                            selectedCell.classList.add('conflict');
+
+                            // 更新得分（错误一次扣50分）
+                            updateScore(-50);
+
+                            // 短暂显示红色背景后移除
+                            setTimeout(() => {
+                                selectedCell.classList.remove('conflict');
+                            }, 500);
+                        }
+                    }
+
+                    // 高亮相同数字
+                    highlightSameNumbers(num.toString());
+
+                    // 检查游戏是否完成
+                    checkGameCompletion();
+                }
+
+                // 处理删除
+                if (event.key === 'Backspace' || event.key === 'Delete') {
+                    if (trialMode) {
+                        // 试填模式：清除试填数字
+                        trialGrid[row][col] = 0;
+                        selectedCell.textContent = '';
+                        selectedCell.className = '';
+                    } else {
+                        // 正常模式：清除正式数字
+                        sudokuGrid[row][col] = 0;
+                        selectedCell.textContent = '';
+                        selectedCell.classList.remove('user-input');
+                    }
+                    highlightSameNumbers('');
+                }
+            });
+
+            // 更新得分
+            function updateScore(points) {
+                score += points;
+                // 确保分数不会低于0
+                if (score < 0) score = 0;
+                scoreElement.textContent = score;
+            }
+
+            // 计算最终得分
+            function calculateFinalScore() {
+                // 基础分
+                let finalScore = maxScores[currentDifficulty];
+
+                // 错误扣分（每个错误扣50分）
+                finalScore -= mistakes * 50;
+
+                // 提示扣分（每个提示扣100分）
+                finalScore -= hintsUsed * 100;
+
+                // 确保分数不会低于0
+                if (finalScore < 0) finalScore = 0;
+
+                return finalScore;
+            }
+
+            // 切换试填模式
+            function toggleTrialMode() {
+                trialMode = !trialMode;
+                trialModeBtn.textContent = `试填模式: ${trialMode ? '开启' : '关闭'}`;
+                trialModeBtn.classList.toggle('active', trialMode);
+
+                if (selectedCell) {
+                    const row = parseInt(selectedCell.dataset.row);
+                    const col = parseInt(selectedCell.dataset.col);
+                    highlightSameNumbers(selectedCell.textContent);
+                }
+            }
+
+            // 清除所有试填数字
+            function clearTrialNumbers() {
+                if (!confirm('确定要清除所有试填数字吗？')) return;
+
+                trialGrid = Array(9).fill().map(() => Array(9).fill(0));
+                updateGridUI();
+
+                if (selectedCell) {
+                    highlightSameNumbers('');
+                }
+            }
+
+            // 检查游戏是否完成
+            function checkGameCompletion() {
+                for (let i = 0; i < 9; i++) {
+                    for (let j = 0; j < 9; j++) {
+                        if (sudokuGrid[i][j] === 0) return;
+                        if (sudokuGrid[i][j] !== solutionGrid[i][j]) return;
+                    }
+                }
+
+                // 所有单元格都已正确填充，停止计时
+                clearInterval(timerInterval);
+                gameCompleted = true;
+
+                // 计算最终得分
+                score = calculateFinalScore();
+                scoreElement.textContent = score;
+
+                // 显示完成消息
+                showCompletionMessage();
+            }
+
+            // 显示完成消息
+            function showCompletionMessage() {
+                completionTime.textContent = timerElement.textContent;
+                completionMistakes.textContent = mistakes;
+                completionHints.textContent = hintsUsed;
+                completionScore.textContent = score;
+                completionMessage.style.display = 'block';
+            }
+
+            // 显示答案
+            function showSolution() {
+                for (let i = 0; i < 9; i++) {
+                    for (let j = 0; j < 9; j++) {
+                        const cell = document.querySelector(`td[data-row="${i}"][data-col="${j}"]`);
+                        cell.textContent = solutionGrid[i][j];
+
+                        // 如果是用户填错的单元格，标记为红色
+                        if (sudokuGrid[i][j] !== 0 && sudokuGrid[i][j] !== solutionGrid[i][j]) {
+                            cell.classList.add('conflict');
+                        }
+                    }
+                }
+
+                // 停止计时
+                clearInterval(timerInterval);
+                gameCompleted = true;
+
+                // 显示答案时得分为0
+                score = 0;
+                scoreElement.textContent = score;
+            }
+
+            // 开始计时
+            function startTimer() {
+                startTime = new Date();
+                clearInterval(timerInterval);
+
+                timerInterval = setInterval(() => {
+                    const currentTime = new Date();
+                    const elapsedTime = new Date(currentTime - startTime);
+
+                    const minutes = elapsedTime.getMinutes().toString().padStart(2, '0');
+                    const seconds = elapsedTime.getSeconds().toString().padStart(2, '0');
+
+                    timerElement.textContent = `${minutes}:${seconds}`;
+                }, 1000);
+            }
+
+            // 重置游戏状态
+            function resetGame() {
+                sudokuGrid = [];
+                trialGrid = Array(9).fill().map(() => Array(9).fill(0));
+                solutionGrid = [];
+                selectedCell = null;
+                clearInterval(timerInterval);
+                timerElement.textContent = '00:00';
+                mistakes = 0;
+                mistakesElement.textContent = '0';
+                hints = 3;
+                hintsUsed = 0;
+                hintsElement.textContent = '3';
+                gameCompleted = false;
+                trialMode = false;
+                trialModeBtn.textContent = '试填模式: 关闭';
+                trialModeBtn.classList.remove('active');
+                completionMessage.style.display = 'none';
+                hintBtn.disabled = false;
+                score = 0;
+                scoreElement.textContent = '0';
+
+                // 移除所有单元格的高亮
+                const allCells = document.querySelectorAll('td');
+                allCells.forEach(cell => {
+                    cell.classList.remove('selected', 'highlight', 'conflict');
+                });
+            }
+
+            // 事件监听器
+            generateBtn.addEventListener('click', generateSudoku);
+            solveBtn.addEventListener('click', function() {
+                alert(`分数已保存，显示答案分数为0！`);
+                showSolution();
+            });
+            hintBtn.addEventListener('click', useHint);
+            trialModeBtn.addEventListener('click', toggleTrialMode);
+            clearTrialBtn.addEventListener('click', clearTrialNumbers);
+            newGameBtn.addEventListener('click', generateSudoku);
+
+            difficultyBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    difficultyBtns.forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    currentDifficulty = this.dataset.difficulty;
+                });
+            });
+            // ✅ 返回首页按钮
+            const backBtn = document.getElementById('backBtn');
+            backBtn.addEventListener('click', function() {
+                window.location.href = "{% url 'login:index' %}";
+            });
+
+
+            // 初始化
+            initializeGrid();
+            generateSudoku();
+        });
+    </script>
+</body>
+</html>
